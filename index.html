@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NSKONCEPTS | Login and Signup</title>
+    <style>
+        :root {
+            --primary: #adff2f;
+            --bg-light: #ffffff;
+            --text-main: #000000;
+            --text-muted: #888888;
+            --input-bg: #f9f9f9;
+            --border: #eeeeee;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+        body {
+            background-color: #f4f4f4;
+            display: flex; justify-content: center; align-items: center;
+            min-height: 100vh; color: var(--text-main);
+            margin: 0;
+        }
+
+        .auth-card {
+            background: #fff;
+            width: 900px;
+            max-width: 95vw;
+            height: 600px;
+            display: flex;
+            border-radius: 40px;
+            overflow: hidden;
+            box-shadow: 0 40px 100px rgba(0,0,0,0.1);
+        }
+
+        .auth-form-side {
+            flex: 1;
+            padding: 60px;
+            display: flex; 
+            flex-direction: column;
+            justify-content: center;
+            position: relative;
+        }
+
+        .auth-visual-side {
+            flex: 1;
+            background: #e5e7eb;
+            position: relative;
+            display: flex; align-items: center; justify-content: center;
+            overflow: hidden;
+        }
+
+        .auth-visual-side img {
+            width: 100%; height: 100%;
+            object-fit: cover;
+            filter: grayscale(20%);
+        }
+
+        .visual-overlay-text {
+            position: absolute; bottom: 40px; left: 40px; right: 40px;
+            color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+
+        .logo-box { position: absolute; top: 10px; left: 60px; }
+        .logo-box img { height: 24px; }
+
+        h2 { font-size: 2rem; font-weight: 800; letter-spacing: -1.5px; margin-bottom: 8px; text-transform: uppercase; }
+        p.subtitle { color: var(--text-muted); font-size: 13px; margin-bottom: 30px; }
+
+        .social-auth { display: flex; flex-direction: column; gap: 10px; margin-bottom: 2px; }
+        .social-btn {
+            width: 100%; padding: 12px; border: 1px solid var(--border);
+            border-radius: 12px; background: #fff; display: flex; align-items: center;
+            justify-content: center; gap: 10px; font-size: 13px; font-weight: 600;
+            cursor: pointer; transition: 0.2s;
+        }
+        .social-btn:hover { background: #f9f9f9; border-color: #ccc; }
+
+        .divider { display: flex; align-items: center; color: #ccc; font-size: 10px; margin-bottom: 25px; text-transform: uppercase; letter-spacing: 1px; }
+        .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--border); margin: 0 10px; }
+
+        .input-group { margin-bottom: 12px; }
+        input {
+            width: 100%; padding: 15px 20px; background: var(--input-bg);
+            border: 1px solid var(--border); border-radius: 12px;
+            font-size: 14px; outline: none; transition: 0.3s;
+        }
+        input:focus { border-color: var(--primary); background: #fff; }
+
+        .btn-submit {
+            width: 100%; padding: 16px; border: none; border-radius: 50px;
+            background: #000; color: #fff; font-weight: 700;
+            font-size: 12px; text-transform: uppercase; letter-spacing: 1px;
+            cursor: pointer; transition: 0.3s; margin-top: 10px;
+        }
+        .btn-submit:hover { background: var(--primary); color: #000; transform: translateY(-2px); }
+
+        .toggle-text { margin-top: 20px; font-size: 12px; color: var(--text-muted); text-align: center; cursor: pointer; }
+        .toggle-text span { color: #000; font-weight: 700; text-decoration: underline; }
+
+        .hidden { display: none !important; }
+
+        /* ALERT STYLES */
+        .alert { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: 9999; }
+        .alert-box { background: #fff; padding: 30px; border-radius: 20px; width: 320px; text-align: center; box-shadow: 0 30px 60px rgba(0,0,0,0.25); animation: scaleIn 0.25s ease; }
+        .alert-box h4 { font-size: 1.2rem; margin-bottom: 10px; font-weight: 800; }
+        .alert-box p { font-size: 13px; color: #555; margin-bottom: 20px; }
+        .alert-box button { padding: 10px 25px; border-radius: 50px; border: none; background: var(--primary); font-weight: 700; cursor: pointer; }
+
+        @keyframes scaleIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+        @media (max-width: 850px) {
+            .auth-visual-side { display: none; }
+            .auth-card { width: 450px; height: auto; padding: 40px 10px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="auth-card">
+    <div class="auth-form-side">
+        <div class="logo-box">
+            <img src="nskconcept-high-resolution-logo-transparent.png" alt="NSKONCEPT">
+        </div>
+
+        <div id="signup-form">
+            <h2>Join Nsk</h2>
+            <p class="subtitle">Welcome to NSK please create an account.</p>
+
+            <div class="social-auth">
+                <button class="social-btn" type="button" onclick="signInWithGoogle()">
+                    <img src="https://img.icons8.com/color/48/google-logo.png" width="18"> Sign up with Google
+                </button>
+                <button class="social-btn" type="button" onclick="signInWithFacebook()">
+                    <img src="https://img.icons8.com/color/48/facebook-new.png" width="18"> Sign up with Facebook
+                </button>
+            </div>
+
+            <div class="divider">Or register manually</div>
+
+            <div class="input-group">
+                <input type="text" id="signup-name" placeholder="Full Name" required>
+            </div>
+            <div class="input-group">
+                <input type="email" id="signup-email" placeholder="Email" required>
+            </div>
+            <div class="input-group">
+                <input type="password" id="signup-password" placeholder="Password" required>
+            </div>
+            
+            <button class="btn-submit" style="background:var(--primary); color:#000;" onclick="signUp()">Create Account</button>
+            <div class="toggle-text" onclick="toggleForms()">Already have an account? <span>Login</span></div>
+        </div>
+
+        <div id="login-form" class="hidden">
+            <h2>Welcome Back</h2>
+            <p class="subtitle">Continue Shopping at NSK </p>
+            
+            <div class="social-auth">
+                <button class="social-btn" type="button" onclick="signInWithGoogle()">
+                    <img src="https://img.icons8.com/color/48/google-logo.png" width="18"> Login with Google
+                </button>
+                <button class="social-btn" type="button" onclick="signInWithFacebook()">
+                    <img src="https://img.icons8.com/color/48/facebook-new.png" width="18"> Login with Facebook
+                </button>
+            </div>
+
+            <div class="divider">Or continue with email</div>
+
+            <div class="input-group">
+                <input type="email" id="login-email" placeholder="Email" required>
+            </div>
+            <div class="input-group">
+                <input type="password" id="login-password" placeholder="Password" required>
+            </div>
+            
+            <button class="btn-submit" onclick="login()">Login</button>
+            <div class="toggle-text" onclick="toggleForms()">Need an account? <span>Sign Up</span></div>
+        </div>
+    </div>
+
+    <div class="auth-visual-side">
+        <img src="https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&q=80&w=1000" alt="Showcase">
+        <div class="visual-overlay-text">
+            <h3 style="font-weight: 900; font-size: 1.5rem; text-transform: uppercase;">Acoustic S1</h3>
+            <p style="font-size: 12px; opacity: 0.8;">The ultimate sophistication in noise isolation.</p>
+        </div>
+    </div>
+</div>
+
+<div id="custom-alert" class="alert hidden">
+    <div class="alert-box">
+        <h4 id="alert-title">Alert</h4>
+        <p id="alert-message">Message here</p>
+        <button onclick="closeAlert()">OK</button>
+    </div>
+</div>
+
+<script>
+    // Simple UI Toggles
+    function toggleForms() {
+        document.getElementById("signup-form").classList.toggle("hidden");
+        document.getElementById("login-form").classList.toggle("hidden");
+    }
+
+    function showAlert(title, message) {
+        document.getElementById("alert-title").innerText = title;
+        document.getElementById("alert-message").innerText = message;
+        document.getElementById("custom-alert").classList.remove("hidden");
+    }
+
+    function closeAlert() {
+        document.getElementById("custom-alert").classList.add("hidden");
+    }
+
+    // Add this inside your existing <script> tag in the signup/index.html
+window.addEventListener('DOMContentLoaded', () => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const mode = urlParams.get('mode');
+
+    const signupForm = document.getElementById("signup-form");
+    const loginForm = document.getElementById("login-form");
+
+    if (mode === 'login') {
+        signupForm.classList.add("hidden");
+        loginForm.classList.remove("hidden");
+    } else if (mode === 'signup') {
+        signupForm.classList.remove("hidden");
+        loginForm.classList.add("hidden");
+    }
+});
+
+// Keep your existing toggle function
+function toggleForms() {
+    document.getElementById("signup-form").classList.toggle("hidden");
+    document.getElementById("login-form").classList.toggle("hidden");
+}
+</script>
+
+<script type="module" src="script.js"></script>
+<script type="module" src="testchild.js"></script>
+</body>
+</html>

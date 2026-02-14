@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NSKONCEPTS | official Store</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/universal-sentence-encoder"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,wght@0,400;0,700;0,900;1,400&family=Inter:wght@100;300;400;600;700;900&display=swap');
+        
+        :root {
+            --aura-gold: #85ff5d;
+            --aura-black: #1e1e1e77;
+            --aura-white: #ffffff;
+            --transition-smooth: all 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        body { 
+            background-color: var(--aura-white);
+            color: var(--aura-black);
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        h1, h2, h3, .font-serif { 0 serif; }
+
+        /* ADVANCED ANIMATION LAYERS */
+        .reveal-up { transform: translateY(30px); opacity: 0; transition: var(--transition-smooth); }
+        .reveal-up.active { transform: translateY(0); opacity: 1; }
+
+        /* AMAZON SIDEBAR */
+        #main-sidebar {
+            width: 400px;
+            transform: translateX(-100%);
+            transition: transform 0.5s cubic-bezier(0.85, 0, 0.15, 1);
+            z-index: 100;
+        }
+        #main-sidebar.open { transform: translateX(0); }
+
+        /* PRODUCT CARD LOGIC */
+        .product-card .overlay {
+            background: rgba(255, 255, 255, 0.9);
+            transform: translateY(100%);
+            transition: var(--transition-smooth);
+        }
+        .product-card:hover .overlay { transform: translateY(0); }
+        .product-card img { transition: transform 1.5s ease; }
+        .product-card:hover img { transform: scale(1.1); }
+
+        /* CUSTOM SCROLLBAR */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #000; border-radius: 10px; }
+
+        /* TOAST NOTIFICATIONS */
+        #toast-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 200;
+        }
+
+        .loading-shimmer {
+            background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+        }
+        @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+        /* CATEGORY TREE */
+        .dept-title { position: relative; cursor: pointer; }
+        .dept-title::after {
+            content: ''; position: absolute; left: 0; bottom: -2px;
+            width: 0; height: 2px; background: var(--aura-gold);
+            transition: width 0.3s;
+        }
+        .dept-title:hover::after { width: 100%; }
+      
+    </style>
+</head>
+<body>
+
+    <div class="bg-black text-white py-2 px-8 text-[9px] font-bold tracking-[0.4em] uppercase flex justify-between items-center relative z-[110]">
+        <span>Complimentary Concierge Service Available 24/7</span>
+        <div class="hidden md:flex gap-6">
+            <a href="#" class="hover:text-amber-400 transition">Track Order</a>
+            <a href="#" class="hover:text-amber-400 transition">Store Locator</a>
+            <span>Paris / London / New York</span>
+        </div>
+    </div>
+
+    <div id="screen-overlay" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[90] opacity-0 pointer-events-none transition-opacity duration-500"></div>
+
+    <aside id="main-sidebar" class="fixed top-0 left-0 h-full bg-white flex flex-col shadow-2xl">
+        <div class="bg-zinc-900 text-white p-8">
+            <div class="flex items-center justify-between mb-8">
+                <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-full border-2 border-amber-500 p-1">
+                        <img src="https://ui-avatars.com/api/?name=User&background=random" class="rounded-full">
+                    </div>
+                    <div>
+                        <p class="text-[10px] text-zinc-500 font-black uppercase tracking-widest">Welcome</p>
+                        <p class="font-serif italic text-xl">Guest Member</p>
+                    </div>
+                </div>
+                <button onclick="ui.toggleSidebar()" class="text-zinc-500 hover:text-white transition">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-8 custom-scrollbar">
+            <div id="sidebar-categories" class="space-y-10">
+                </div>
+
+            <div class="mt-12 pt-8 border-t border-zinc-100">
+                <h3 class="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-400 mb-6">Account Settings</h3>
+                <ul class="space-y-4 text-xs font-bold uppercase tracking-widest text-zinc-600">
+                    <li class="hover:text-black cursor-pointer flex items-center justify-between group">
+                        Your Orders <i class="fa-solid fa-chevron-right text-[8px] group-hover:translate-x-1 transition"></i>
+                    </li>
+                    <li class="hover:text-black cursor-pointer flex items-center justify-between group">
+                        Wishlist <i class="fa-solid fa-chevron-right text-[8px] group-hover:translate-x-1 transition"></i>
+                    </li>
+                    <li class="hover:text-black cursor-pointer flex items-center justify-between group" onclick="ui.navigate('admin')">
+                        Creator Panel <i class="fa-solid fa-screwdriver-wrench text-[10px] text-amber-500"></i>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="p-8 border-t text-[8px] text-zinc-300 font-black uppercase tracking-[0.5em] text-center">
+            AURA GLOBAL ERP V.1.2.0
+        </div>
+    </aside>
+
+    <nav class="sticky top-0 bg-white/90 backdrop-blur-xl border-b border-zinc-100 px-8 py-5 z-[80]">
+        <div class="max-w-[1800px] mx-auto flex justify-between items-center">
+            
+            <div class="flex items-center gap-10">
+                <button onclick="ui.toggleSidebar()" class="flex items-center gap-3 group">
+                    <div class="flex flex-col gap-1.5">
+                        <span class="w-6 h-0.5 bg-black group-hover:w-4 transition-all"></span>
+                        <span class="w-6 h-0.5 bg-black"></span>
+                        <span class="w-4 h-0.5 bg-black group-hover:w-6 transition-all"></span>
+                    </div>
+                    <span class="text-[10px] font-black uppercase tracking-[0.2em] hidden lg:block">Discover</span>
+                </button>
+                
+                <div class="hidden xl:flex gap-8">
+                    <a href="javascript:void(0)" onclick="logic.filter('Womenswear')" class="nav-link">Women</a>
+                    <a href="javascript:void(0)" onclick="logic.filter('Menswear')" class="nav-link">Men</a>
+                    <a href="javascript:void(0)" onclick="logic.filter('Gifting & Occasions')" class="nav-link text-amber-600">Gift Atelier</a>
+                </div>
+            </div>
+
+            <div class="cursor-pointer" onclick="ui.navigate('home')">
+                <span class="font-serif text-4xl font-black tracking-tighter uppercase">Aura</span>
+            </div>
+
+            <div class="flex items-center gap-8">
+                <div class="hidden lg:flex items-center border-b border-zinc-200 py-1 focus-within:border-black transition">
+                    <i class="fa-solid fa-magnifying-glass text-[10px] text-zinc-400"></i>
+                    <input type="text" id="global-search" placeholder="SEARCH COLLECTION" class="bg-transparent text-[10px] font-black outline-none ml-4 w-40 tracking-widest">
+                </div>
+                
+                <div class="relative cursor-pointer group" onclick="ui.navigate('cart')">
+                    <i class="fa-solid fa-bag-shopping text-2xl"></i>
+                    <span id="cart-counter" class="absolute -top-2 -right-2 bg-amber-500 text-white text-[8px] w-4.5 h-4.5 flex items-center justify-center rounded-full font-black shadow-lg">0</span>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main id="view-container">
+        
+        <section id="view-home" class="page-view">
+            <header class="relative h-[85vh] bg-zinc-900 flex items-center justify-center overflow-hidden">
+                <img id="hero-img" src="https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1920" class="absolute inset-0 w-full h-full object-cover opacity-60 scale-105">
+                <div class="relative text-center text-white px-6">
+                    <span class="block text-[10px] font-black uppercase tracking-[0.8em] mb-8 animate-fade-in">Maison de Luxe</span>
+                    <h1 class="text-7xl md:text-[10rem] font-serif italic mb-12 leading-none">Aura Elite</h1>
+                    <div class="flex flex-wrap justify-center gap-6">
+                        <button class="bg-white text-black px-12 py-5 text-[10px] font-black uppercase tracking-[0.3em] hover:bg-zinc-200 transition-all">Explore Ready-To-Wear</button>
+                        <button class="border border-white text-white px-12 py-5 text-[10px] font-black uppercase tracking-[0.3em] hover:bg-white hover:text-black transition-all">Personalized Gifting</button>
+                    </div>
+                </div>
+            </header>
+
+            <div class="bg-white py-12 px-8 border-b border-zinc-50 flex justify-center flex-wrap gap-4 overflow-x-auto no-scrollbar">
+                <button onclick="logic.filter('All')" class="filter-pill active">All Collections</button>
+                <div id="dynamic-filter-container" class="flex gap-4"></div>
+            </div>
+
+            <section class="py-24 px-8 bg-zinc-50">
+                <div class="max-w-[1600px] mx-auto">
+                    <div class="flex items-end justify-between mb-16">
+                        <div>
+                            <p class="text-[10px] font-black uppercase tracking-[0.4em] text-amber-600 mb-2">Algorithm Selected</p>
+                            <h2 class="text-5xl font-serif italic">The AI Selection</h2>
+                        </div>
+                        <p class="text-xs text-zinc-400 font-bold max-w-xs text-right">Our Universal Sentence Encoder suggests items based on your aesthetic profile.</p>
+                    </div>
+                    <div id="ai-recs" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-12">
+                        </div>
+                </div>
+            </section>
+
+            <section class="py-32 px-8">
+                <div class="max-w-[1600px] mx-auto">
+                    <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-12 gap-y-24">
+                        </div>
+                </div>
+            </section>
+        </section>
+
+        <section id="view-admin" class="page-view hidden py-24 px-8 bg-zinc-50 min-h-screen">
+            <div class="max-w-6xl mx-auto">
+                <div class="flex justify-between items-center mb-16">
+                    <div>
+                        <h2 class="text-6xl font-serif italic mb-2">Creator Intelligence</h2>
+                        <p class="text-xs font-bold text-zinc-400 uppercase tracking-widest">Inventory Architecture Management</p>
+                    </div>
+                    <button onclick="ui.navigate('home')" class="text-zinc-400 hover:text-black transition"><i class="fa-solid fa-arrow-left"></i> Return</button>
+                </div>
+
+                <div class="grid grid-cols-1 xl:grid-cols-3 gap-12">
+                    <div class="xl:col-span-2">
+                        <form id="listing-form" class="bg-white p-12 rounded-[2.5rem] shadow-sm space-y-10">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-10">
+                                <div class="space-y-6">
+                                    <h3 class="text-[10px] font-black uppercase tracking-widest text-amber-600">Identity</h3>
+                                    <input type="text" id="p-name" placeholder="PRODUCT NAME" class="w-full border-b py-4 outline-none font-bold uppercase text-xs" required>
+                                    <input type="number" id="p-price" placeholder="UNIT PRICE ($)" class="w-full border-b py-4 outline-none font-bold text-xs" required>
+                                    <input type="text" id="p-img" placeholder="CDN IMAGE URL" class="w-full border-b py-4 outline-none text-[11px]">
+                                </div>
+                                <div class="space-y-6">
+                                    <h3 class="text-[10px] font-black uppercase tracking-widest text-amber-600">Taxonomy</h3>
+                                    <select id="p-dept" onchange="logic.updateSubSelects()" class="w-full p-4 bg-zinc-50 border-none rounded-xl font-bold text-[10px] uppercase"></select>
+                                    <select id="p-cat" onchange="logic.updateNicheSelects()" class="w-full p-4 bg-zinc-50 border-none rounded-xl font-bold text-[10px] uppercase"></select>
+                                    <select id="p-niche" class="w-full p-4 bg-zinc-50 border-none rounded-xl font-bold text-[10px] uppercase"></select>
+                                </div>
+                            </div>
+
+                            <div class="space-y-4">
+                                <h3 class="text-[10px] font-black uppercase tracking-widest text-amber-600">Product Narrative</h3>
+                                <textarea id="p-desc" rows="4" placeholder="Craft a story for the AI to analyze..." class="w-full p-6 bg-zinc-50 rounded-2xl text-sm leading-relaxed"></textarea>
+                            </div>
+
+                            <div class="flex items-center gap-6 p-6 bg-zinc-50 rounded-2xl">
+                                <label class="flex items-center gap-3 cursor-pointer">
+                                    <input type="checkbox" id="p-personal" class="w-4 h-4 rounded text-black">
+                                    <span class="text-[10px] font-black uppercase tracking-widest">Enable Personalization</span>
+                                </label>
+                                <label class="flex items-center gap-3 cursor-pointer">
+                                    <input type="checkbox" id="p-gift" class="w-4 h-4 rounded text-black">
+                                    <span class="text-[10px] font-black uppercase tracking-widest">Gifting Exclusive</span>
+                                </label>
+                            </div>
+
+                            <button type="submit" class="w-full bg-black text-white py-6 rounded-2xl font-black uppercase tracking-[0.4em] hover:bg-amber-600 transition-all shadow-xl shadow-amber-900/10">
+                                Deploy Product Listing
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="space-y-8">
+                        <div class="bg-black text-white p-10 rounded-[2.5rem]">
+                            <h4 class="text-[10px] font-black uppercase tracking-widest text-zinc-500 mb-4">Total Inventory</h4>
+                            <p id="total-count-display" class="text-6xl font-serif italic">0</p>
+                        </div>
+                        <div class="bg-white p-10 rounded-[2.5rem] border border-zinc-100">
+                            <h4 class="text-[10px] font-black uppercase tracking-widest text-zinc-400 mb-6">Recent Deployments</h4>
+                            <div id="recent-list" class="space-y-4">
+                                </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="view-cart" class="page-view hidden py-24 px-8">
+            <div class="max-w-[1400px] mx-auto flex flex-col xl:flex-row gap-24">
+                <div class="flex-1">
+                    <h2 class="text-7xl font-serif italic mb-16">The Bag</h2>
+                    <div id="cart-list" class="space-y-12">
+                        </div>
+                </div>
+
+                <div class="w-full xl:w-[450px]">
+                    <div class="bg-zinc-50 p-12 rounded-[3rem] sticky top-32">
+                        <h3 class="text-[10px] font-black uppercase tracking-widest mb-10 pb-6 border-b">Summary</h3>
+                        
+                        <div class="space-y-6 mb-12">
+                            <div class="flex justify-between text-xs font-bold uppercase tracking-widest text-zinc-400">
+                                <span>Collection Value</span>
+                                <span id="cart-subtotal">$0.00</span>
+                            </div>
+                            <div class="flex justify-between text-xs font-bold uppercase tracking-widest text-zinc-400">
+                                <span>Concierge Delivery</span>
+                                <span class="text-green-600">Included</span>
+                            </div>
+                            <div class="flex items-center gap-3 pt-6 border-t">
+                                <input type="checkbox" id="gift-toggle" onchange="logic.calculateTotal()" class="w-4 h-4">
+                                <label for="gift-toggle" class="text-[9px] font-black uppercase tracking-widest">Signature Gift Wrapping (+$25.00)</label>
+                            </div>
+                            <div class="flex justify-between items-end pt-10">
+                                <span class="text-xs font-black uppercase tracking-widest">Grand Total</span>
+                                <span id="cart-total" class="text-5xl font-serif italic">$0.00</span>
+                            </div>
+                        </div>
+
+                        <button onclick="logic.checkout()" class="w-full bg-black text-white py-6 rounded-full font-black uppercase tracking-[0.2em] shadow-2xl hover:bg-amber-600 transition-all">Proceed to Checkout</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+add to bag
+    <footer class="bg-zinc-950 text-white py-32 px-12 mt-40">
+        <div class="max-w-[1800px] mx-auto grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-24">
+            <div>
+                <span class="font-serif text-5xl font-black italic block mb-10">Aura Elite</span>
+                <p class="text-xs text-zinc-500 uppercase tracking-widest leading-loose">Bespoke luxury experiences, digitally distilled for the modern collector.</p>
+            </div>
+            <div>
+                <h4 class="text-[10px] font-black uppercase tracking-[0.4em] text-zinc-400 mb-10">Collection</h4>
+                <ul class="space-y-6 text-[10px] font-bold uppercase tracking-widest text-zinc-600">
+                    <li class="hover:text-white cursor-pointer transition">New Arrivals</li>
+                    <li class="hover:text-white cursor-pointer transition">Gift Atelier</li>
+                    <li class="hover:text-white cursor-pointer transition">Sustainable Silk</li>
+                </ul>
+            </div>
+            <div>
+                <h4 class="text-[10px] font-black uppercase tracking-[0.4em] text-zinc-400 mb-10">Concierge</h4>
+                <ul class="space-y-6 text-[10px] font-bold uppercase tracking-widest text-zinc-600">
+                    <li class="hover:text-white cursor-pointer transition">Shipping Policy</li>
+                    <li class="hover:text-black cursor-pointer transition">Returns & Exchanges</li>
+                    <li class="hover:text-white cursor-pointer transition">Privacy Council</li>
+                </ul>
+            </div>
+            <div>
+                <h4 class="text-[10px] font-black uppercase tracking-[0.4em] text-zinc-400 mb-10">Insider</h4>
+                <div class="flex border-b border-zinc-800 pb-2">
+                    <input type="email" placeholder="JOIN THE CIRCLE" class="bg-transparent text-[10px] font-bold tracking-widest outline-none flex-1">
+                    <button class="text-amber-500"><i class="fa-solid fa-arrow-right-long"></i></button>
+                </div>
+            </div>
+        </div>
+        <div class="mt-40 pt-12 border-t border-zinc-900 text-center">
+            <p class="text-[9px] font-bold uppercase tracking-[0.8em] text-zinc-700">&copy; 2026 Aura Pro Luxury Group. Built for Tomorrow.</p>
+        </div>
+    </footer>
+
+    <div id="toast-container"></div>
+
+   <script type="module">  
+   
+    // 1. IMPORT FIREBASE CORE & FIRESTORE
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+    // 2. SYSTEM HIERARCHY (Your original data structure)
+    const HIERARCHY = {
+        "Womenswear": {
+            "Couture": ["Evening Gowns", "Cocktail Dresses", "Silk Capes", "Runway Collection"],
+            "Ready-to-Wear": ["Blouses", "Tailored Trousers", "Knitwear", "Skirts", "Luxury Denim"],
+            "Accessories": ["Signature Handbags", "Clutches", "Wallets", "Silk Scarves", "Belts"],
+            "Jewelry": ["Fine Necklaces", "Earrings", "Statement Rings", "Bracelets"],
+            "Beauty": ["Parfum Elite", "Skincare Rituals", "Bath Oils"]
+        },
+        "Menswear": {
+            "Sartorial": ["Bespoke Suits", "Dress Shirts", "Tuxedos", "Blazers"],
+            "Modern Casual": ["Merino Knits", "Luxury Polos", "Graphic Tees", "Designer Denim"],
+            "Leather Goods": ["Briefcases", "Travel Bags", "Messenger Bags", "Card Holders"],
+            "Timepieces": ["Automatic", "Chronographs", "Heritage Collection", "Smart Luxe"],
+            "Grooming": ["Cologne", "Shave Kits", "Face Serums"]
+        },
+        "Gifting & Occasions": {
+            "Recipient": ["For Her", "For Him", "For Couples", "Corporate"],
+            "Occasion": ["Anniversary", "Wedding", "Inauguration", "Grand Openings"],
+            "Bespoke Boxes": ["Gourmet Hampers", "Fragrance Trilogies", "Fashion Curates"],
+            "Keepsakes": ["Engraved Pens", "Personalized Crystal", "Monogrammed Leather"]
+        },
+        "Home & Art": {
+            "Atmosphere": ["Scented Candles", "Artisan Diffusers", "Room Sprays"],
+            "Decor": ["Murano Glass", "Cashmere Throws", "Sculptural Vases"],
+            "Tableware": ["Bone China", "Crystal Flutes", "Silver Cutlery"]
+        }
+    };
+
+    // 3. FIREBASE CONFIGURATION
+    // Replace these values with your project's specific keys
+    const firebaseConfig = {
+  apiKey: "AIzaSyCz4nGTgstn8Ov40ehXnqVgUS7RQeSDVbA",
+  authDomain: "nskoncepts-dashboard.firebaseapp.com",
+  projectId: "nskoncepts-dashboard",
+  storageBucket: "nskoncepts-dashboard.firebasestorage.app",
+  messagingSenderId: "884654899272",
+  appId: "1:884654899272:web:e53cb08cfb5462fe4dd87d",
+  measurementId: "G-C5YV7152YR"
+};
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    // 4. UI CONTROLLER (Handles Navigation & View states)
+    window.ui = {
+        currentView: 'home',
+        cart: JSON.parse(localStorage.getItem('aura-elite-cart')) || [],
+        
+        toggleSidebar: () => {
+            const sb = document.getElementById('main-sidebar');
+            const overlay = document.getElementById('screen-overlay');
+            const isOpen = sb.classList.toggle('open');
+            overlay.classList.toggle('opacity-0', !isOpen);
+            overlay.classList.toggle('pointer-events-none', !isOpen);
+            document.body.style.overflow = isOpen ? 'hidden' : 'auto';
+        },
+
+        navigate: (view) => {
+            document.querySelectorAll('.page-view').forEach(v => v.classList.add('hidden'));
+            const target = document.getElementById(`view-${view}`);
+            if(target) target.classList.remove('hidden');
+            ui.currentView = view;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            if(view === 'home') logic.updateAIPicks();
+        },
+
+        toast: (msg, type = 'success') => {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `bg-black text-white px-8 py-4 mb-4 rounded-xl text-[10px] font-black uppercase tracking-widest shadow-2xl flex items-center gap-4 animate-slide-in`;
+            toast.innerHTML = `<i class="fa-solid ${type === 'success' ? 'fa-check text-green-500' : 'fa-circle-exclamation text-amber-500'}"></i> ${msg}`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add('opacity-0');
+                setTimeout(() => toast.remove(), 500);
+            }, 4000);
+        }
+    };
+
+    // 5. BUSINESS LOGIC ENGINE (AI, Cart, and Live Data)
+    window.logic = {
+        allProducts: [],
+        mlModel: null,
+
+        init: async () => {
+            logic.populateSidebar();
+            logic.populateFormSelects();
+            logic.syncData();
+            logic.calculateTotal();
+            
+            try {
+                // Universal Sentence Encoder for AI Recommendations
+                logic.mlModel = await use.load();
+                console.log("AI Discovery Engine Online");
+            } catch(e) { console.warn("AI Engine Offline (TensorFlow Load Error)"); }
+        },
+
+        populateSidebar: () => {
+            const container = document.getElementById('sidebar-categories');
+            if(!container) return;
+            container.innerHTML = '';
+            Object.keys(HIERARCHY).forEach(dept => {
+                const div = document.createElement('div');
+                div.innerHTML = `
+                    <div class="group cursor-pointer mb-4" onclick="logic.filter('${dept}'); ui.toggleSidebar();">
+                        <h4 class="font-serif italic text-2xl group-hover:text-amber-600 transition">${dept}</h4>
+                    </div>
+                    <ul class="space-y-3 pl-4 border-l-2 border-zinc-50 mb-6">
+                        ${Object.keys(HIERARCHY[dept]).map(cat => `
+                            <li class="text-[9px] font-black text-zinc-400 uppercase tracking-widest hover:text-black cursor-pointer transition" onclick="logic.filter('${dept}'); ui.toggleSidebar();">
+                                ${cat}
+                            </li>
+                        `).join('')}
+                    </ul>
+                `;
+                container.appendChild(div);
+            });
+        },
+
+        populateFormSelects: () => {
+            const dSelect = document.getElementById('p-dept');
+            if(!dSelect) return;
+            dSelect.innerHTML = Object.keys(HIERARCHY).map(d => `<option value="${d}">${d}</option>`).join('');
+            dSelect.onchange = logic.updateSubSelects;
+            logic.updateSubSelects();
+        },
+
+        updateSubSelects: () => {
+            const dept = document.getElementById('p-dept').value;
+            const cSelect = document.getElementById('p-cat');
+            cSelect.innerHTML = Object.keys(HIERARCHY[dept]).map(c => `<option value="${c}">${c}</option>`).join('');
+            cSelect.onchange = logic.updateNicheSelects;
+            logic.updateNicheSelects();
+        },
+
+        updateNicheSelects: () => {
+            const dept = document.getElementById('p-dept').value;
+            const cat = document.getElementById('p-cat').value;
+            const nSelect = document.getElementById('p-niche');
+            nSelect.innerHTML = HIERARCHY[dept][cat].map(n => `<option value="${n}">${n}</option>`).join('');
+        },
+
+        // --- FIREBASE SYNC: Listens for changes in the database ---
+        syncData: () => {
+            const q = query(collection(db, "products"), orderBy("createdAt", "desc"));
+            onSnapshot(q, (snap) => {
+                logic.allProducts = [];
+                const grid = document.getElementById('product-grid');
+                const recentFeed = document.getElementById('recent-list');
+                
+                if(grid) grid.innerHTML = '';
+                if(recentFeed) recentFeed.innerHTML = '';
+                
+                snap.forEach(doc => {
+                    const p = { id: doc.id, ...doc.data() };
+                    logic.allProducts.push(p);
+                    if(grid) logic.renderProduct(p, grid);
+                    
+                    // Admin Recent Feed Update
+                    if(recentFeed) {
+                        const li = document.createElement('div');
+                        li.className = "flex items-center gap-4 p-3 bg-zinc-50 rounded-lg";
+                        li.innerHTML = `<img src="${p.img}" class="w-8 h-8 rounded object-cover shadow-sm">
+                                       <div class="text-[9px] font-black uppercase tracking-widest truncate">${p.name}</div>`;
+                        recentFeed.appendChild(li);
+                    }
+                });
+
+                const countDisp = document.getElementById('total-count-display');
+                if(countDisp) countDisp.innerText = logic.allProducts.length;
+                logic.updateAIPicks();
+            });
+        },
+
+        renderProduct: (p, container) => {
+            const card = document.createElement('div');
+            card.className = "product-card group relative reveal-up active";
+            card.dataset.dept = p.dept;
+            card.innerHTML = `
+                <div class="relative aspect-[4/5] overflow-hidden bg-zinc-100 rounded-sm mb-8">
+                    <img src="${p.img}" class="w-full h-full object-cover">
+                    <div class="overlay absolute inset-0 flex flex-col justify-end p-8 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <button onclick="logic.addToCart('${p.id}')" class="w-full bg-black text-white py-4 text-[10px] font-black uppercase tracking-widest hover:bg-amber-600 transition border-radius-[20px]">
+                            Add to Bag
+                        </button>
+                    </div>
+                </div>
+                <div class="flex justify-between items-center px-2">
+                    <div>
+                        <p class="text-[9px] font-black text-zinc-300 uppercase tracking-[0.2em] mb-1">${p.cat}</p>
+                        <p class="font-bold text-[11px] uppercase tracking-widest">${p.name}</p>
+                    </div>
+                    <p class="font-serif italic text-lg">$${Number(p.price).toLocaleString()}</p>
+                </div>
+            `;
+            container.appendChild(card);
+        },
+
+        filter: (dept) => {
+            ui.navigate('home');
+            const cards = document.querySelectorAll('.product-card');
+            cards.forEach(c => c.style.display = (dept === 'All' || c.dataset.dept === dept) ? 'block' : 'none');
+        },
+
+        updateAIPicks: async () => {
+            const recContainer = document.getElementById('ai-recs');
+            if(!recContainer || !logic.mlModel || logic.allProducts.length < 1) return;
+            
+            recContainer.innerHTML = '';
+            // Determine context from first item in cart, or default luxury vibe
+            const context = ui.cart.length > 0 ? ui.cart[0].desc : "luxurious high fashion artisan quality";
+            const descriptions = logic.allProducts.map(p => `${p.name} ${p.desc}`);
+            
+            const embeddings = await logic.mlModel.embed([...descriptions, context]);
+            const prodVectors = embeddings.slice([0, 0], [logic.allProducts.length, -1]);
+            const contextVector = embeddings.slice([logic.allProducts.length, 0], [1, -1]);
+            
+            const scores = tf.matMul(prodVectors, contextVector, false, true).dataSync();
+            const sorted = Array.from(scores).map((s, i) => ({ s, i })).sort((a, b) => b.s - a.s).slice(0, 4);
+
+            sorted.forEach(item => logic.renderProduct(logic.allProducts[item.i], recContainer));
+        },
+
+        addToCart: (id) => {
+            const product = logic.allProducts.find(p => p.id === id);
+            if(!product) return;
+            
+            let note = null;
+            if(product.personal) {
+                note = prompt("Specify Personalization Details (Initials, Date, or Name):");
+            }
+            
+            ui.cart.push({ ...product, cartId: Date.now(), personalization: note });
+            localStorage.setItem('aura-elite-cart', JSON.stringify(ui.cart));
+            ui.toast(`${product.name} Added to Collection`);
+            logic.calculateTotal();
+        },
+
+        removeFromCart: (cartId) => {
+            ui.cart = ui.cart.filter(item => item.cartId !== cartId);
+            localStorage.setItem('aura-elite-cart', JSON.stringify(ui.cart));
+            logic.calculateTotal();
+        },
+
+        calculateTotal: () => {
+            const list = document.getElementById('cart-list');
+            const subDisplay = document.getElementById('cart-subtotal');
+            const totalDisplay = document.getElementById('cart-total');
+            const counter = document.getElementById('cart-counter');
+            
+            if(counter) counter.innerText = ui.cart.length;
+            if(!list) return;
+
+            let sub = 0;
+            list.innerHTML = ui.cart.length ? '' : '<p class="text-center py-40 font-serif italic text-3xl opacity-20">Your bag is currently empty.</p>';
+
+            ui.cart.forEach((item) => {
+                sub += Number(item.price);
+                const div = document.createElement('div');
+                div.className = "flex gap-10 items-center border-b border-zinc-50 pb-10";
+                div.innerHTML = `
+                    <img src="${item.img}" class="w-32 aspect-[3/4] object-cover rounded-sm">
+                    <div class="flex-1">
+                        <div class="flex justify-between mb-4">
+                            <h4 class="font-bold text-xs uppercase tracking-widest">${item.name}</h4>
+                            <button onclick="logic.removeFromCart(${item.cartId})" class="text-zinc-300 hover:text-black transition"><i class="fa-solid fa-xmark"></i></button>
+                        </div>
+                        <p class="font-serif italic text-xl mb-4">$${Number(item.price).toLocaleString()}</p>
+                        ${item.personalization ? `<span class="bg-amber-50 text-amber-600 text-[8px] font-black uppercase px-3 py-2 rounded tracking-widest">Personalized: ${item.personalization}</span>` : ''}
+                    </div>
+                `;
+                list.appendChild(div);
+            });
+
+            const giftWrap = document.getElementById('gift-toggle')?.checked ? 25 : 0;
+            if(subDisplay) subDisplay.innerText = `$${sub.toLocaleString()}`;
+            if(totalDisplay) totalDisplay.innerText = `$${(sub + giftWrap).toLocaleString()}`;
+        },
+
+        checkout: () => {
+            if(ui.cart.length === 0) return ui.toast("Bag is empty", "error");
+            ui.toast("Accessing Gifting Vault...");
+            setTimeout(() => alert("Aura Elite: Secure Checkout Prototype. Connection established."), 1000);
+        }
+    };
+
+    // 6. FORM HANDLER (Save to Firebase)
+    const form = document.getElementById('listing-form');
+    if(form) {
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = e.target.querySelector('button');
+            btn.innerText = "AUTHENTICATING...";
+            btn.disabled = true;
+
+            try {
+                const productData = {
+                    name: document.getElementById('p-name').value,
+                    price: parseFloat(document.getElementById('p-price').value),
+                    img: document.getElementById('p-img').value || 'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=800',
+                    dept: document.getElementById('p-dept').value,
+                    cat: document.getElementById('p-cat').value,
+                    niche: document.getElementById('p-niche').value,
+                    desc: document.getElementById('p-desc').value,
+                    personal: document.getElementById('p-personal').checked,
+                    gift: document.getElementById('p-gift').checked,
+                    createdAt: serverTimestamp()
+                };
+
+                await addDoc(collection(db, "products"), productData);
+                ui.toast("Item Successfully Deployed");
+                e.target.reset();
+                logic.populateFormSelects();
+            } catch(err) { 
+                console.error(err);
+                ui.toast("Sync Error: Check Permissions", "error"); 
+            } finally {
+                btn.innerText = "DEPLOY PRODUCT LISTING";
+                btn.disabled = false;
+            }
+        });
+    }
+
+    // 7. STARTUP EXECUTION
+    logic.init();
+    gsap.from(".animate-fade-in", { opacity: 0, y: 50, duration: 1.5, ease: "power4.out" });
+
+</script>
+<script src="details.js"></script>
+</body>
+</html>
